@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root { height: 100%; }
+body {
+  @apply bg-ink-950 text-slate-200 font-sans antialiased;
+  background-image:
+    radial-gradient(900px 500px at 85% -10%, rgba(34, 211, 238, 0.07), transparent),
+    radial-gradient(700px 400px at -10% 110%, rgba(249, 115, 22, 0.05), transparent);
+  background-attachment: fixed;
+}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #1d2b4a; border-radius: 8px; }
+
+@layer components {
+  .glass { @apply bg-ink-800/60 backdrop-blur border border-white/10 rounded-xl shadow-lg shadow-black/30; }
+  .btn { @apply inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-40 disabled:cursor-not-allowed; }
+  .btn-primary { @apply btn bg-cyan-500/90 text-ink-950 hover:bg-cyan-400; }
+  .btn-ghost { @apply btn border border-white/10 text-slate-300 hover:bg-white/5; }
+  .input { @apply w-full rounded-lg bg-ink-900/80 border border-white/10 px-3 py-2 text-sm placeholder:text-slate-500 focus:outline-none focus:border-cyan-500/60; }
+  .label { @apply text-xs uppercase tracking-wider text-slate-500; }
+}
+
+.react-flow__attribution { display: none; }
+.fade-in { animation: fade .25s ease-out; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
