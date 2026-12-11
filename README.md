@@ -12,12 +12,8 @@
 
 Built for the **Relate by Neo4j Hackathon**. All demo data is **synthetic** (a fictional company, Northstar Labs). Risk scores are illustrative, rule-based assessments, not predictions about real people.
 
----
-
 ## Contents
 [The problem](#the-problem) · [What it does](#what-it-does) · [Quick start](#quick-start) · [Demo walkthrough](#demo-walkthrough) · [How Relate is used](#how-relate-is-used) · [Graph schema](#graph-schema) · [Risk scoring](#risk-scoring) · [Architecture](#architecture) · [API](#api) · [Testing](#testing) · [Limitations](#limitations)
-
----
 
 ## The problem
 When the one person who understands the billing engine or the key-rotation procedure leaves, that knowledge leaves with them. Keyword search over documents cannot show which systems quietly depend on that person. The answer lives in the **relationships**: who knows what, what requires what, what is documented where.
@@ -38,8 +34,6 @@ When the one person who understands the billing engine or the key-rotation proce
 - Extraction and the assistant are **deterministic** (pattern matching plus graph queries). No LLM and no API key are needed or used.
 - The assistant understands a fixed set of question types. For anything else it says it cannot answer from the graph.
 - Extracted relationships are stored as `inferred=true` with their source file, and count as verified only after a human approves them.
-
----
 
 ## Quick start
 
@@ -74,8 +68,6 @@ Settings are environment variables, see [`.env.example`](.env.example):
 | `MEMORYLEAK_AUTO_SEED` | `true` | Load the synthetic data when the store is empty |
 | `MEMORYLEAK_CORS` | `http://localhost:5173,...` | Allowed browser origins |
 
----
-
 ## Demo walkthrough
 
 1. **Overview**: four items are rated Critical, for example *Payment Routing Rules* and *Warehouse ETL Schema Mapping*, each with a single holder.
@@ -84,8 +76,6 @@ Settings are environment variables, see [`.env.example`](.env.example):
 4. **Recovery Planner**: set the scope to "If Alex Rivera is unavailable" for tasks and suggested backups with reasons.
 5. **Data Sources**: preview `orion-notes.md`, approve *Sofia Alvarez MAINTAINS Billing Engine* and import. Back in Risk Intelligence, Billing Engine drops from Critical to Medium. Importing the same file again adds nothing.
 6. **AI Assistant**: ask "Which systems depend on Alex?" and expand "Cypher executed".
-
----
 
 ## How Relate is used
 
@@ -106,8 +96,6 @@ ORDER BY hops LIMIT 400
 - Labels and relationship types cannot be Cypher parameters, so they are checked against a whitelist before being placed in a query string.
 - A Relate connection belongs to the thread that opened it. `RelateClient` therefore sends every call through one dedicated worker thread, which makes it safe under FastAPI's thread pool.
 
----
-
 ## Graph schema
 
 **Nodes** (each has a unique `id`): `Person`, `Team`, `KnowledgeAsset`, `Project`, `System`, `Repository`, `Document`, `Skill`, `Process`, `Decision`.
@@ -119,8 +107,6 @@ Properties: `evidence`, `verified`, `verification_status`, `inferred`, `source`,
 **How the analyzer reads the graph**
 - **Holder:** a `Person` with `KNOWS`, `OWNS` or `MAINTAINS` to a KnowledgeAsset, System or Process, or the target of its `BACKED_BY`. Only `verified=true` links count.
 - **Dependent:** a Project, System or Process that reaches the item through `DEPENDS_ON`, `REQUIRES` or `USES` within 3 hops.
-
----
 
 ## Risk scoring
 
@@ -136,8 +122,6 @@ The score runs from 0 to 83 and is a transparent heuristic, not a statistical mo
 **Levels:** Critical ≥ 70 · High ≥ 50 · Medium ≥ 30 · Low below 30.
 
 The simulator's impact score is the share of the organization's weighted knowledge left uncovered (weight = criticality × (2 − documentation coverage)), counting orphaned items fully and items left with one holder at 25%.
-
----
 
 ## Architecture
 
@@ -160,8 +144,6 @@ backend/tests/
 frontend/src/     App.tsx  api.ts  ui.tsx  pages/
 ```
 
----
-
 ## API
 
 | Method | Endpoint | Purpose |
@@ -180,8 +162,6 @@ frontend/src/     App.tsx  api.ts  ui.tsx  pages/
 | POST | `/api/ingest/confirm` | Import approved relationships |
 | POST | `/api/admin/seed` | Re-apply the synthetic dataset (idempotent) |
 
----
-
 ## Testing
 ```powershell
 cd backend
@@ -189,23 +169,9 @@ python -m pytest
 ```
 18 tests cover: seed counts, persistence across reopen and across a separate process, seed idempotency, the unique-id constraint, variable-length traversal, transaction rollback, access from multiple threads, single versus multiple holders, unverified links not reducing risk, non-mutating simulation, the API endpoints, assistant answers, and duplicate-free repeated imports.
 
----
-
 ## Limitations
 - Extraction handles simple "X verb Y" sentences and two CSV layouts. It is not general language understanding.
 - The assistant covers a fixed set of question types.
 - One backend process only, because a Relate directory store has a single writer.
 - No authentication. It is meant for local demos.
 - GitHub or repository ingestion is not implemented.
-
----
-
-## Screenshots
-_Add screenshots here: Overview, Knowledge Graph, Loss Simulator._
-
----
-
-## Hackathon submission
-- **Relate mode:** Directory
-- **Persistent store path:** `data/relate-graph/`
-- **Why Directory mode:** it keeps an inspectable knowledge graph of people, systems, projects and knowledge assets that survives restarts, which lets MemoryLeak run dependency analysis and find single points of knowledge failure.
