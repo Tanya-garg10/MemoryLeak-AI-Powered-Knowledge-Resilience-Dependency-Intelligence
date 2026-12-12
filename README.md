@@ -89,12 +89,29 @@ Settings are environment variables, see [`.env.example`](.env.example):
 
 ## How Relate is used
 
-Relate is the only graph store. It runs embedded in the backend process, in **Directory** mode, at `data/relate-graph/`.
+Relate is the **only** graph store. It is an embedded engine (the `relate-db` Python package, imported as `relate`) that runs inside the backend process. There is no separate database server.
 
-- The store is opened with `relate.connect("<repo>/data/relate-graph")` and keeps its data across restarts.
-- Uniqueness constraints on `id` plus `MERGE` keep repeated seeds and imports free of duplicates.
-- Multi-step writes (seed, import) run in explicit transactions and roll back on error.
-- Every graph question is parameterized Cypher, including variable-length traversals:
+### Storage mode: Directory, at `data/relate-graph/`
+
+Relate can open a store in three ways. MemoryLeak uses **Directory**.
+
+| Mode | How it opens | Persists after exit | Fit for MemoryLeak |
+|---|---|---|---|
+| In memory | `relate.connect(":memory:")` | No | Rejected. The graph would vanish on every restart, and the whole point is a durable knowledge graph. |
+| Single file | `relate.connect("graph.rl")` | Yes | Workable, but a running backend locks the file, so you cannot query it from a second process. |
+| **Directory** | `relate.connect("data/relate-graph")` | Yes | **Chosen.** |
+
+**Why Directory**
+1. **The graph survives restarts.** Verified: data imported through the API was still present, with the same counts, after restarting the backend (see Testing).
+2. **You can inspect it while the app runs.** A Directory store can be opened with `read_only=True` next to the live writer, so you can run ad-hoc Cypher against the same graph during a demo or debugging. This was checked against the running backend: the read-only open returned the live node count, a write was refused, and a second writer was refused. The Relate docs state that a single `.rl` store does not allow this.
+3. **The data is a readable layout on disk**: a `manifest.json`, Parquet snapshot files under `nodes/` and `relationships/`, and a write-ahead log in `wal/`.
+
+**Trade-off.** A file-backed store allows exactly one writing process, so MemoryLeak runs as a single backend process (no `--reload`, no multiple workers). That is fine for this app, and it is why all database access goes through one worker thread.
+
+### What the graph is used for
+- **Persistence and identity:** uniqueness constraints on `id` plus `MERGE` keep repeated seeds and imports free of duplicates.
+- **Atomic writes:** multi-step writes (seed, import) run in explicit transactions and roll back on error.
+- **Traversal, the reason a graph database is needed:** finding what depends on a person's knowledge means following chains of relationships of unknown depth, which keyword search cannot do. For example:
 
 ```cypher
 MATCH p=(x)-[:DEPENDS_ON|REQUIRES|USES*1..4]->(s)
@@ -103,8 +120,8 @@ RETURN s.id AS sid, x.id AS xid, length(p) AS hops, [n IN nodes(p) | n.name] AS 
 ORDER BY hops LIMIT 400
 ```
 
-- Labels and relationship types cannot be Cypher parameters, so they are checked against a whitelist before being placed in a query string.
-- A Relate connection belongs to the thread that opened it. `RelateClient` therefore sends every call through one dedicated worker thread, which makes it safe under FastAPI's thread pool.
+- **Safety:** every query is parameterized. Labels and relationship types cannot be Cypher parameters, so they are checked against a whitelist before being placed in a query string.
+- **Thread safety:** a Relate connection belongs to the thread that opened it, so `RelateClient` sends every call through one dedicated worker thread, which makes it safe under FastAPI's thread pool.
 
 ---
 
@@ -200,12 +217,23 @@ python -m pytest
 
 ---
 
+## License
+Released under the [MIT License](LICENSE).
+
+---
+
 ## Screenshots
-_Add screenshots here: Overview, Knowledge Graph, Loss Simulator._
+Captured from the running app with the synthetic Northstar Labs data.
+
+| | |
+|---|---|
+| ![Overview](docs/screenshots/overview.png)<br>**Overview** | ![Knowledge graph](docs/screenshots/knowledge-graph.png)<br>**Knowledge graph** (Alex Rivera, 2 hops) |
+| ![Risk intelligence](docs/screenshots/risk-intelligence.png)<br>**Risk intelligence** | ![Loss simulator](docs/screenshots/loss-simulator.png)<br>**Loss simulator** |
+| ![Recovery planner](docs/screenshots/recovery-planner.png)<br>**Recovery planner** | ![AI assistant](docs/screenshots/ai-assistant.png)<br>**AI assistant** |
 
 ---
 
 ## Hackathon submission
 - **Relate mode:** Directory
 - **Persistent store path:** `data/relate-graph/`
-- **Why Directory mode:** it keeps an inspectable knowledge graph of people, systems, projects and knowledge assets that survives restarts, which lets MemoryLeak run dependency analysis and find single points of knowledge failure.
+- **Why Directory mode:** it keeps a durable knowledge graph of people, systems, projects and knowledge assets that survives restarts, and it can be opened read-only beside the running app for inspection. That lets MemoryLeak run multi-hop dependency analysis and find single points of knowledge failure. Details in [How Relate is used](#how-relate-is-used).

@@ -65,6 +65,13 @@ def _related_docs(db: RelateClient, sid: str) -> list[dict[str, Any]]:
         "coalesce(d.completeness, 0.0) AS completeness, o.name AS via LIMIT 5", {"sid": sid})
 
 
+def _dedupe_docs(docs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    seen: dict[str, dict[str, Any]] = {}
+    for d in docs:
+        seen.setdefault(d["id"], d)  # directly linked documents come first and win
+    return list(seen.values())
+
+
 def _plan_item(db: RelateClient, f: dict[str, Any], risk: dict[str, Any], priority: str,
                lost_person: dict[str, Any] | None, sim_status: str | None) -> dict[str, Any]:
     sid = f["id"]
@@ -132,10 +139,10 @@ def _plan_item(db: RelateClient, f: dict[str, Any], risk: dict[str, Any], priori
         "id": sid, "name": f["name"], "type": f["label"], "risk_level": risk["level"],
         "risk_score": risk["score"], "priority": priority, "simulation_status": sim_status,
         "tasks": tasks, "backup_candidates": candidates,
-        "documents_to_review": [{"id": d["id"], "name": d["name"], "completeness": d["completeness"], "via": None}
-                                for d in docs]
-                               + [{"id": d["id"], "name": d["name"], "completeness": d["completeness"], "via": d["via"]}
-                                  for d in related],
+        "documents_to_review": _dedupe_docs(
+            [{"id": d["id"], "name": d["name"], "completeness": d["completeness"], "via": None} for d in docs]
+            + [{"id": d["id"], "name": d["name"], "completeness": d["completeness"], "via": d["via"]}
+               for d in related]),
         "dependencies_to_verify": [{"id": d["id"], "name": d["name"], "type": d["type"]}
                                    for d in sorted(f["dependents"], key=lambda d: d["hops"])[:5]],
         "verify_relationships": verify,

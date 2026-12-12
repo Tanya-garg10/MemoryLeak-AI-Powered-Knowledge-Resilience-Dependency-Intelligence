@@ -31,7 +31,25 @@ def build(db: RelateClient) -> dict[str, Any]:
     deps.sort(key=lambda d: (-d["risk_score"], d["xname"]))
 
     assets = [r for r in risks if r["type"] == "KnowledgeAsset"]
+
+    sole: dict[str, dict[str, Any]] = {}
+    for r in risks:
+        if r["holder_count"] == 1:
+            h = r["holders"][0]
+            p = sole.setdefault(h["pid"], {"id": h["pid"], "name": h["pname"], "items": []})
+            p["items"].append({"id": r["id"], "name": r["name"], "level": r["level"]})
+    key_people = sorted(
+        ({**p, "count": len(p["items"])} for p in sole.values()), key=lambda p: (-p["count"], p["name"]))
+    covered = sum(1 for r in risks if r["holder_count"] >= 2)
+
     return {
+        "coverage": {
+            "percent": round(100 * covered / len(risks)) if risks else 0,
+            "covered": covered, "total": len(risks),
+            "single_holder": sum(1 for r in risks if r["holder_count"] == 1),
+            "no_holder": sum(1 for r in risks if r["holder_count"] == 0),
+        },
+        "key_people": key_people[:6],
         "kpis": {
             "knowledge_assets": counts["KnowledgeAsset"],
             "people_mapped": counts["Person"],

@@ -2,26 +2,200 @@
 @tailwind components;
 @tailwind utilities;
 
-html, body, #root { height: 100%; }
+html,
+body,
+#root {
+  height: 100%;
+}
+
 body {
   @apply bg-ink-950 text-slate-200 font-sans antialiased;
-  background-image:
-    radial-gradient(900px 500px at 85% -10%, rgba(34, 211, 238, 0.07), transparent),
-    radial-gradient(700px 400px at -10% 110%, rgba(249, 115, 22, 0.05), transparent);
-  background-attachment: fixed;
 }
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-thumb { background: #1d2b4a; border-radius: 8px; }
+
+/* Page backdrop: static (no fixed attachment, no blur) so scrolling and the graph stay smooth. */
+.app-bg {
+  background:
+    radial-gradient(900px 480px at 88% -8%, rgba(34, 211, 238, 0.08), transparent 70%),
+    radial-gradient(700px 420px at -8% 105%, rgba(167, 139, 250, 0.06), transparent 70%);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1d2b4a;
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
 
 @layer components {
-  .glass { @apply bg-ink-800/60 backdrop-blur border border-white/10 rounded-xl shadow-lg shadow-black/30; }
-  .btn { @apply inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-40 disabled:cursor-not-allowed; }
-  .btn-primary { @apply btn bg-cyan-500/90 text-ink-950 hover:bg-cyan-400; }
-  .btn-ghost { @apply btn border border-white/10 text-slate-300 hover:bg-white/5; }
-  .input { @apply w-full rounded-lg bg-ink-900/80 border border-white/10 px-3 py-2 text-sm placeholder:text-slate-500 focus:outline-none focus:border-cyan-500/60; }
-  .label { @apply text-xs uppercase tracking-wider text-slate-500; }
+  .panel {
+    @apply bg-ink-800/80 border border-white/[0.08] rounded-2xl;
+  }
+
+  .panel-hover {
+    @apply transition hover:border-cyan-400/30 hover:bg-ink-700/60;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60;
+  }
+
+  .btn-primary {
+    @apply btn bg-gradient-to-r from-cyan-400 to-cyan-500 text-ink-950 hover:brightness-110;
+    box-shadow: 0 0 18px -4px rgba(34, 211, 238, 0.6);
+  }
+
+  .btn-ghost {
+    @apply btn border border-white/10 text-slate-300 hover:bg-white/5 hover:border-white/20;
+  }
+
+  .input {
+    @apply w-full rounded-lg bg-ink-900 border border-white/10 px-3 py-2 text-sm placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/60 focus:ring-1 focus:ring-cyan-400/30;
+  }
+
+  .label {
+    @apply text-[11px] uppercase tracking-wider text-slate-500 font-medium;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-slate-300;
+  }
 }
 
-.react-flow__attribution { display: none; }
-.fade-in { animation: fade .25s ease-out; }
-@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.gradient-text {
+  background: linear-gradient(90deg, #67e8f9, #a5b4fc 60%, #f0abfc);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.fade-in {
+  animation: fade .3s ease-out both;
+}
+
+.rise {
+  animation: rise .45s cubic-bezier(.2, .7, .2, 1) both;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(251, 146, 60, .5);
+  }
+
+  100% {
+    box-shadow: 0 0 0 10px rgba(251, 146, 60, 0);
+  }
+}
+
+.pulse-warn {
+  animation: pulse-ring 1.8s ease-out infinite;
+}
+
+@keyframes dots {
+
+  0%,
+  80%,
+  100% {
+    opacity: .2;
+  }
+
+  40% {
+    opacity: 1;
+  }
+}
+
+.typing span {
+  animation: dots 1.2s infinite;
+}
+
+.typing span:nth-child(2) {
+  animation-delay: .2s;
+}
+
+.typing span:nth-child(3) {
+  animation-delay: .4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .fade-in,
+  .rise,
+  .pulse-warn,
+  .typing span {
+    animation: none;
+  }
+}
+
+/* React Flow theming */
+.react-flow {
+  --xy-background-color: transparent;
+}
+
+.react-flow__controls {
+  background: #0c1426 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: none !important;
+}
+
+.react-flow__controls-button {
+  background: #0c1426 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #cbd5e1;
+}
+
+.react-flow__controls-button:hover {
+  background: #1d2b4a !important;
+}
+
+.react-flow__controls-button svg {
+  fill: currentColor;
+}
+
+.react-flow__minimap {
+  background: #080e1c !important;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+
+.react-flow__attribution {
+  background: rgba(8, 14, 28, 0.8) !important;
+  color: #64748b;
+}
+
+.react-flow__attribution a {
+  color: #64748b;
+}
+
+.react-flow__node {
+  cursor: pointer;
+}
